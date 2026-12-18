@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Messages">
+<title>Messages</title>
+<meta name="claude:search" content="A fake tablet messaging app used as a prop in a Christmas murder mystery party game. It shows a text conversation between two characters. Looks like a chat thread with grey and blue message bubbles.">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#8e8e93;--them:#26252a;--me:#0a84ff;--bar:#1c1c1e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#lock{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 48px) 20px 32px;background:radial-gradient(120% 80% at 50% 0%,#7a1020 0%,#3b0a12 45%,#0b1f14 100%);z-index:2;transition:opacity .35s,transform .35s}
+#lock.gone{opacity:0;transform:scale(1.04);pointer-events:none}
+#clock{font-size:72px;font-weight:300;letter-spacing:-1px;line-height:1}
+#date{font-size:18px;opacity:.85;margin-top:6px}
+#prompt{margin-top:44px;font-size:19px}
+#dots{display:flex;gap:18px;margin:18px 0 34px}
+#dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid #fff;transition:background .1s}
+#dots i.on{background:#fff}
+#dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+#pad{display:grid;grid-template-columns:repeat(3,80px);gap:18px 26px}
+#pad button{width:80px;height:80px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:34px;font-weight:300;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;cursor:pointer}
+#pad button:active{background:rgba(255,255,255,.4)}
+#pad button small{font-size:10px;letter-spacing:2px;font-weight:600;margin-top:2px}
+#pad .blank{visibility:hidden}
+#pad .txt{background:none;font-size:17px;font-weight:400}
+</style>
+<div id="lock">
+  <div id="clock">9:41</div>
+  <div id="date"></div>
+  <div id="prompt">Enter Passcode</div>
+  <div id="dots"><i></i><i></i><i></i><i></i></div>
+  <div id="pad"></div>
+</div>
+
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{background:rgba(28,28,30,.94);backdrop-filter:blur(20px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:grid;grid-template-columns:80px 1fr 80px;align-items:center;border-bottom:.5px solid #38383a}
+header .back{color:var(--me);font-size:17px}
+header .who{display:flex;flex-direction:column;align-items:center;gap:4px}
+.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(#2e8b57,#0f5132);display:grid;place-items:center;font-weight:600;font-size:20px}
+.name{font-size:12px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 14px;user-select:text;-webkit-user-select:text}
+.stamp{text-align:center;color:var(--mute);font-size:.72em;margin:1em 0 .45em}
+.stamp b{font-weight:600}
+.row{display:flex;margin:2px 0}
+.row.me{justify-content:flex-end}
+.b{max-width:min(72%,560px);padding:.45em .75em;border-radius:19px;white-space:pre-wrap;word-wrap:break-word}
+.them .b{background:var(--them)}
+.me .b{background:var(--me)}
+.row.gap{margin-top:.55em}
+.att{background:#2c2c2e;border-radius:14px;padding:.7em 1em;font-family:"Courier New",monospace;font-size:.9em;line-height:1.5;color:#e9e2cf;border:1px solid #444}
+.att span{display:block;color:var(--mute);font:12px -apple-system,Arial,sans-serif;margin-top:6px}
+.read{text-align:right;color:var(--mute);font-size:.72em;margin:2px 4px 0}
+footer{padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);background:var(--bar);display:flex;gap:10px;align-items:center;border-top:.5px solid #38383a}
+footer .plus{width:34px;height:34px;border-radius:50%;background:#2c2c2e;display:grid;place-items:center;color:var(--mute);font-size:22px}
+footer .field{flex:1;border:1px solid #3a3a3c;border-radius:18px;padding:7px 14px;color:var(--mute);font-size:16px}
+</style>
+<div id="app">
+  <header>
+    <span class="back">&#8249;</span>
+    <div class="who"><div class="av">S</div><div class="name">Shelfie &#8250;</div></div>
+    <span></span>
+  </header>
+  <main id="thread"></main>
+  <footer><div class="plus">+</div><div class="field">Message</div></footer>
+</div>
+
+<script>
+{
+
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const ago = n => { const d=new Date(); d.setDate(d.getDate()-n); return DAYS[d.getDay()]; };
+const thread = [
+  {t:ago(3)+" 10:14 PM"},
+  {w:"them", m:"Sorry to bother you so late."},
+  {w:"them", m:"This came through the internal post addressed to Lil Nicky. It seemed fishy, so I thought you should see it first."},
+  {w:"them", att:"To: Nicky\nFrom: Mom", note:"Envelope, opened"},
+  {w:"them", m:"I didn't read it. Just bringing it to you."},
+  {t:ago(2)+" 7:02 AM"},
+  {w:"me", m:"You did right by bringing me that letter."},
+  {w:"me", m:"The kid wants my throne. Their mother would never believe it."},
+  {w:"me", m:"\"Things at the top are going to change soon.\" PLANS. A COUP. My own child."},
+  {w:"them", m:"Oh no. What can I do?"},
+  {w:"me", m:"I'll let you know."},
+  {t:"Yesterday 11:48 PM"},
+  {w:"me", m:"Shelfie. I've been looking at the infrastructure numbers."},
+  {w:"me", m:"Every padded estimate. Every elf on half wages. The boots. The gin. The second floor."},
+  {w:"them", m:"Santa, I can explain."},
+  {w:"me", m:"No need. I can take away everything you've worked so hard for. And I will."},
+  {w:"me", m:"Unless."},
+  {w:"them", m:"Unless what?"},
+  {t:"Today 6:15 AM"},
+  {w:"me", m:"Take care of Nicky. The Advent Festival. Tonight."},
+  {w:"me", m:"How is your business. I don't want to know."},
+  {w:"them", m:"Santa, they're your kid."},
+  {w:"me", m:"Not anymore."},
+  {w:"them", m:"...Understood."},
+  {w:"me", m:"ho ho HOOOOO"}
+];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+let prev = null;
+document.getElementById("thread").innerHTML = thread.map(x => {
+  if (x.t) { prev = null; return `<div class="stamp">${esc(x.t)}</div>`; }
+  const gap = prev && prev !== x.w ? " gap" : "";
+  prev = x.w;
+  const body = x.att
+    ? `<div class="att">${esc(x.att).replace(/\n/g,"<br>")}<span>${esc(x.note)}</span></div>`
+    : `<div class="b">${esc(x.m)}</div>`;
+  return `<div class="row ${x.w}${gap}">${body}</div>`;
+}).join("") + `<div class="read">Read 6:21 AM</div>`;
+
+const main = document.getElementById("thread");
+main.scrollTop = main.scrollHeight;
+function fit(){
+  let f = 17;
+  main.style.fontSize = f + "px";
+  while (main.scrollHeight > main.clientHeight && f > 11) { f -= 0.5; main.style.fontSize = f + "px"; }
+  main.scrollTop = main.scrollHeight;
+}
+addEventListener("load", fit);
+addEventListener("resize", fit);
+fit();
+
+const CODE = "1210", IDLE_MS = 60000;
+const pad = document.getElementById("pad");
+const keys = [["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["",""],["0",""],["Delete",""]];
+pad.innerHTML = keys.map(([k,l]) => {
+  if (!k) return `<button class="blank" tabindex="-1"></button>`;
+  if (k === "Delete") return `<button class="txt" data-k="del">Delete</button>`;
+  return `<button data-k="${k}">${k}${l ? `<small>${l}</small>` : ""}</button>`;
+}).join("");
+const lock = document.getElementById("lock"), dots = document.getElementById("dots");
+let entry = "", idle;
+const drawDots = () => [...dots.children].forEach((d,i) => d.classList.toggle("on", i < entry.length));
+const bump = () => { clearTimeout(idle); idle = setTimeout(relock, IDLE_MS); };
+function unlock(){ lock.classList.add("gone"); fit(); bump(); }
+function relock(){ entry = ""; drawDots(); lock.classList.remove("gone"); }
+pad.addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  const k = b.dataset.k;
+  if (k === "del") { entry = entry.slice(0,-1); drawDots(); return; }
+  if (entry.length >= 4) return;
+  entry += k; drawDots();
+  if (entry.length === 4) setTimeout(() => {
+    if (entry === CODE) unlock();
+    else { dots.classList.add("shake"); setTimeout(() => { dots.classList.remove("shake"); entry = ""; drawDots(); }, 420); }
+  }, 120);
+});
+["pointerdown","touchstart","scroll"].forEach(ev => document.getElementById("app").addEventListener(ev, bump, {passive:true, capture:true}));
+document.addEventListener("visibilitychange", () => { if (document.hidden) relock(); });
+function tick(){
+  const d = new Date(), h = d.getHours() % 12 || 12, m = String(d.getMinutes()).padStart(2,"0");
+  document.getElementById("clock").textContent = `${h}:${m}`;
+  document.getElementById("date").textContent = d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+}
+tick(); setInterval(tick, 10000);
+}
+</script>
+</body>
+</html>
